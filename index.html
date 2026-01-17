@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Quantum Bridge: Ramp vs. Stairs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+        }
+        
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #22d3ee; /* Cyan 400 */
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.5);
+        }
+        
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Glow effects */
+        .glow-text {
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="w-full bg-slate-900 border-b border-slate-800 sticky top-0 z-50 backdrop-blur-md bg-opacity-80">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i data-lucide="atom" class="w-8 h-8 text-cyan-400"></i>
+                <h1 class="text-xl md:text-2xl font-bold tracking-tight glow-text">The Quantum Bridge <span class="font-light text-slate-300">By lakindu_nisal</span></h1>
+            </div>
+            <div class="text-xs md:text-sm text-slate-400 font-mono hidden sm:block">
+                E = nhf
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-6xl mx-auto px-4 py-8 space-y-16">
+
+        <!-- Intro -->
+        <section class="text-center space-y-4 max-w-3xl mx-auto">
+            <h2 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+                From Continuous to Discrete
+            </h2>
+            <p class="text-slate-400 text-lg">
+                Explore the fundamental shift from Classical Physics to Quantum Mechanics. 
+                See how energy behaves differently at the microscopic scale.
+            </p>
+        </section>
+
+        <!-- Module 1: Ramp vs Stairs -->
+        <section id="simulation-ramp" class="space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-end gap-4 border-b border-slate-800 pb-2">
+                <div>
+                    <h3 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <i data-lucide="stairs" class="w-6 h-6 text-amber-400"></i>
+                        The Ramp vs. The Staircase
+                    </h3>
+                    <p class="text-slate-400 text-sm mt-1">Visualize quantization. At high energy levels, steps look like a ramp.</p>
+                </div>
+                <div class="flex gap-2">
+                    <span id="mode-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                        Quantum View
+                    </span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Controls -->
+                <div class="lg:col-span-1 bg-slate-800/50 p-6 rounded-xl border border-slate-700 backdrop-blur-sm h-fit">
+                    <div class="space-y-6">
+                        
+                        <!-- View Toggle -->
+                        <div class="space-y-2">
+                            <label class="text-sm font-semibold text-slate-300">System View</label>
+                            <div class="flex bg-slate-900 rounded-lg p-1 border border-slate-700">
+                                <button id="btn-classical" class="flex-1 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white">
+                                    Classical (Ramp)
+                                </button>
+                                <button id="btn-quantum" class="flex-1 py-2 rounded-md text-sm font-medium transition-all bg-cyan-600 text-white shadow-lg">
+                                    Quantum (Stairs)
+                                </button>
+                            </div>
+                            <p id="view-desc" class="text-xs text-slate-500 italic mt-2">
+                                Energy is quantized. The particle jumps between discrete levels.
+                            </p>
+                        </div>
+
+                        <hr class="border-slate-700">
+
+                        <!-- Quantum Number Slider -->
+                        <div class="space-y-4" id="slider-container">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm font-semibold text-slate-300">Quantum Number (<span class="font-mono">n</span>)</label>
+                                <span id="n-value" class="text-cyan-400 font-mono font-bold">1</span>
+                            </div>
+                            <input type="range" id="n-slider" min="1" max="50" value="5" class="w-full">
+                            <div class="flex justify-between text-xs text-slate-500 font-mono">
+                                <span>Low n (Micro)</span>
+                                <span>n &rarr; &infin; (Macro)</span>
+                            </div>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="bg-slate-900/80 p-4 rounded-lg border border-slate-700/50 space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400">Energy Gap (&Delta;E):</span>
+                                <span id="energy-gap-display" class="font-mono text-amber-400">Large</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400">State:</span>
+                                <span id="state-display" class="font-mono text-cyan-400">Discrete</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas -->
+                <div class="lg:col-span-2">
+                    <div class="canvas-container" id="ramp-container">
+                        <canvas id="rampCanvas"></canvas>
+                        <!-- Overlay Labels -->
+                        <div class="absolute top-4 left-4 text-xs font-mono text-slate-500 pointer-events-none">
+                            Energy (E) &uarr;
+                        </div>
+                        <div class="absolute bottom-4 right-4 text-xs font-mono text-slate-500 pointer-events-none">
+                            Position (x) &rarr;
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Module 2: Ultraviolet Catastrophe -->
+        <section id="simulation-uv" class="space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-end gap-4 border-b border-slate-800 pb-2">
+                <div>
+                    <h3 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <i data-lucide="flame" class="w-6 h-6 text-red-500"></i>
+                        The Ultraviolet Catastrophe
+                    </h3>
+                    <p class="text-slate-400 text-sm mt-1">Why classical physics failed to explain blackbody radiation.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Controls -->
+                <div class="lg:col-span-1 bg-slate-800/50 p-6 rounded-xl border border-slate-700 backdrop-blur-sm h-fit">
+                    <div class="space-y-6">
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            Classical theory predicted infinite energy at short wavelengths (UV). Planck resolved this by assuming energy comes in packets (quanta).
+                        </p>
+
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 p-3 rounded-lg border border-red-500/20 bg-red-500/10 cursor-pointer transition hover:bg-red-500/20">
+                                <input type="checkbox" id="toggle-rayleigh" class="w-5 h-5 rounded border-gray-600 text-red-600 focus:ring-red-500 bg-gray-700">
+                                <div class="flex-1">
+                                    <span class="block text-sm font-bold text-red-400">Rayleigh-Jeans Law</span>
+                                    <span class="block text-xs text-red-300/70">Classical Prediction (Failed)</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-center space-x-3 p-3 rounded-lg border border-cyan-500/20 bg-cyan-500/10 cursor-pointer transition hover:bg-cyan-500/20">
+                                <input type="checkbox" id="toggle-planck" checked class="w-5 h-5 rounded border-gray-600 text-cyan-600 focus:ring-cyan-500 bg-gray-700">
+                                <div class="flex-1">
+                                    <span class="block text-sm font-bold text-cyan-400">Planck's Law</span>
+                                    <span class="block text-xs text-cyan-300/70">Quantum Reality (Matches Data)</span>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="pt-4 border-t border-slate-700">
+                            <label class="text-sm font-semibold text-slate-300">Temperature (K)</label>
+                            <input type="range" id="temp-slider" min="3000" max="8000" value="5000" class="w-full mt-2">
+                            <div class="flex justify-between text-xs text-slate-500 mt-1 font-mono">
+                                <span>3000K</span>
+                                <span id="temp-display" class="text-white font-bold">5000K</span>
+                                <span>8000K</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas -->
+                <div class="lg:col-span-2">
+                    <div class="canvas-container" id="uv-container">
+                        <canvas id="uvCanvas"></canvas>
+                        <div class="absolute bottom-2 left-1/2 transform -translate-x-1/2 text-xs font-mono text-slate-500 bg-slate-900/80 px-2 rounded">
+                            Wavelength (&lambda;) &rarr;
+                        </div>
+                        <div class="absolute left-2 top-1/2 transform -translate-y-1/2 -rotate-90 text-xs font-mono text-slate-500 bg-slate-900/80 px-2 rounded origin-center">
+                            Spectral Radiance (Intensity)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="flex-none bg-slate-900 border-t border-slate-800 p-3 flex justify-between items-center text-xs text-slate-500 z-10">
+        <div class="flex items-center gap-2">
+            <span class="font-semibold text-slate-400">PhysiX</span>
+            <span>&copy; 2026 Lakindu Nisal</span>
+        </div>
+        <div class="flex gap-4">
+            <a href="https://www.instagram.com/lakindu.nisal/" class="hover:text-blue-400 transition-colors">Instagram</a>
+            <a href="https://github.com/LakinduNisal" class="hover:text-blue-400 transition-colors">GitHub</a>
+        </div>
+    </footer>
+
+    <!-- LOGIC -->
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // --- GLOBAL UTILS ---
+        const lerp = (start, end, amt) => (1 - amt) * start + amt * end;
+
+        // --- SIMULATION 1: RAMP VS STAIRS ---
+        const rampCanvas = document.getElementById('rampCanvas');
+        const rampCtx = rampCanvas.getContext('2d');
+        const rampContainer = document.getElementById('ramp-container');
+
+        // State
+        const rampState = {
+            mode: 'quantum', // 'classical' or 'quantum'
+            n: 5,            // Quantum number (1 to 50)
+            particles: [],   // Array of particle objects
+            lastTime: 0
+        };
+
+        // Resize Handling
+        function resizeRampCanvas() {
+            rampCanvas.width = rampContainer.clientWidth;
+            rampCanvas.height = rampContainer.clientHeight;
+        }
+        window.addEventListener('resize', resizeRampCanvas);
+        resizeRampCanvas();
+
+        // Particle Class
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = 0;
+                this.y = 0; // Will be calculated based on x
+                this.radius = 8;
+                this.speed = 2 + Math.random() * 1.5;
+                this.color = rampState.mode === 'classical' ? '#fbbf24' : '#22d3ee'; // Amber or Cyan
+                this.trail = [];
+            }
+
+            update() {
+                const width = rampCanvas.width;
+                const height = rampCanvas.height;
+                const padding = 40;
+                
+                // Effective plotting area
+                const plotW = width - 2 * padding;
+                const plotH = height - 2 * padding;
+
+                // Move forward
+                this.x += this.speed;
+
+                // Reset if off screen
+                if (this.x > plotW) {
+                    this.reset();
+                    return;
+                }
+
+                // Calculate Y
+                const slope = plotH / plotW;
+                
+                if (rampState.mode === 'classical') {
+                    // Smooth line: y = m*x
+                    this.y = this.x * slope;
+                } else {
+                    // Steps: 
+                    // Number of steps = n
+                    // Step Width = plotW / n
+                    // Step Height = plotH / n
+                    const n = rampState.n;
+                    const stepWidth = plotW / n;
+                    const stepHeight = plotH / n;
+                    
+                    const stepIndex = Math.floor(this.x / stepWidth);
+                    this.y = stepIndex * stepHeight;
+                }
+
+                // Trail logic
+                this.trail.push({x: this.x, y: this.y});
+                if (this.trail.length > 20) this.trail.shift();
+            }
+
+            draw(ctx) {
+                const padding = 40;
+                const drawX = this.x + padding;
+                const drawY = this.y + padding;
+
+                // Draw Trail
+                ctx.beginPath();
+                for (let i = 0; i < this.trail.length; i++) {
+                    const point = this.trail[i];
+                    ctx.lineTo(point.x + padding, point.y + padding);
+                }
+                ctx.strokeStyle = this.color + '44'; // Transparent
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Draw Particle
+                ctx.beginPath();
+                ctx.arc(drawX, drawY, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                
+                // Glow
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Init Particles
+        for(let i=0; i<3; i++) {
+            setTimeout(() => rampState.particles.push(new Particle()), i * 1200);
+        }
+
+        function drawEnvironment(ctx) {
+            const width = rampCanvas.width;
+            const height = rampCanvas.height;
+            const padding = 40;
+            const plotW = width - 2 * padding;
+            const plotH = height - 2 * padding;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Axes
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, height - padding); // Y axis (Energy reversed for visual descent, or just potential)
+            // Actually, usually high energy is up. Let's flip the visual metaphor.
+            // Prompt says: "Ball rolling down a ramp". Usually means losing potential energy.
+            // So Top-Left (High Energy) -> Bottom-Right (Low Energy).
+            
+            ctx.lineTo(width - padding, height - padding); // X axis
+            ctx.stroke();
+
+            // Draw Structure (Ramp or Stairs)
+            ctx.strokeStyle = rampState.mode === 'classical' ? '#fbbf24' : '#0891b2'; // Amber or Cyan-700
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+
+            if (rampState.mode === 'classical') {
+                ctx.moveTo(padding, padding);
+                ctx.lineTo(width - padding, height - padding);
+            } else {
+                const n = rampState.n;
+                const stepWidth = plotW / n;
+                const stepHeight = plotH / n;
+                
+                let cx = padding;
+                let cy = padding;
+
+                for (let i = 0; i < n; i++) {
+                    ctx.moveTo(cx, cy);
+                    cx += stepWidth;
+                    ctx.lineTo(cx, cy); // Horizontal part
+                    ctx.lineTo(cx, cy + stepHeight); // Vertical drop
+                    cy += stepHeight;
+                }
+            }
+            ctx.stroke();
+        }
+
+        function animateRamp(time) {
+            drawEnvironment(rampCtx);
+            
+            rampState.particles.forEach(p => {
+                p.update();
+                p.draw(rampCtx);
+            });
+
+            requestAnimationFrame(animateRamp);
+        }
+        
+        // Start Ramp Loop
+        requestAnimationFrame(animateRamp);
+
+
+        // --- UI HANDLERS FOR RAMP ---
+        const btnClassical = document.getElementById('btn-classical');
+        const btnQuantum = document.getElementById('btn-quantum');
+        const viewDesc = document.getElementById('view-desc');
+        const sliderContainer = document.getElementById('slider-container');
+        const nSlider = document.getElementById('n-slider');
+        const nValue = document.getElementById('n-value');
+        const gapDisplay = document.getElementById('energy-gap-display');
+        const stateDisplay = document.getElementById('state-display');
+        const modeBadge = document.getElementById('mode-badge');
+
+        function setMode(mode) {
+            rampState.mode = mode;
+            rampState.particles.forEach(p => {
+                p.color = mode === 'classical' ? '#fbbf24' : '#22d3ee';
+                p.trail = [];
+            });
+
+            if (mode === 'classical') {
+                btnClassical.className = "flex-1 py-2 rounded-md text-sm font-medium transition-all bg-amber-500 text-white shadow-lg";
+                btnQuantum.className = "flex-1 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white";
+                viewDesc.textContent = "Energy changes continuously. Any value is possible.";
+                sliderContainer.classList.add('opacity-50', 'pointer-events-none'); // Disable slider in classical
+                stateDisplay.textContent = "Continuous";
+                stateDisplay.className = "font-mono text-amber-400";
+                gapDisplay.textContent = "None";
+                modeBadge.textContent = "Classical View";
+                modeBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30";
+            } else {
+                btnClassical.className = "flex-1 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white";
+                btnQuantum.className = "flex-1 py-2 rounded-md text-sm font-medium transition-all bg-cyan-600 text-white shadow-lg";
+                viewDesc.textContent = "Energy is quantized. The particle jumps between discrete levels.";
+                sliderContainer.classList.remove('opacity-50', 'pointer-events-none');
+                stateDisplay.textContent = "Discrete";
+                stateDisplay.className = "font-mono text-cyan-400";
+                updateQuantumStats();
+                modeBadge.textContent = "Quantum View";
+                modeBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
+            }
+        }
+
+        function updateQuantumStats() {
+            const n = parseInt(nSlider.value);
+            rampState.n = n;
+            nValue.textContent = n;
+            
+            if (n < 10) {
+                gapDisplay.textContent = "Large (Visible)";
+                gapDisplay.style.color = "#22d3ee"; // Cyan
+            } else if (n > 35) {
+                gapDisplay.textContent = "Tiny (Quasi-continuous)";
+                gapDisplay.style.color = "#fbbf24"; // Amber
+            } else {
+                gapDisplay.textContent = "Medium";
+                gapDisplay.style.color = "#cbd5e1";
+            }
+        }
+
+        btnClassical.addEventListener('click', () => setMode('classical'));
+        btnQuantum.addEventListener('click', () => setMode('quantum'));
+        
+        nSlider.addEventListener('input', () => {
+            updateQuantumStats();
+            // Automatically switch to quantum if interacting with slider
+            if(rampState.mode === 'classical') setMode('quantum');
+        });
+
+
+
+        // --- SIMULATION 2: UV CATASTROPHE ---
+        const uvCanvas = document.getElementById('uvCanvas');
+        const uvCtx = uvCanvas.getContext('2d');
+        const uvContainer = document.getElementById('uv-container');
+        
+        const uvState = {
+            showRayleigh: false,
+            showPlanck: true,
+            temperature: 5000
+        };
+
+        function resizeUvCanvas() {
+            uvCanvas.width = uvContainer.clientWidth;
+            uvCanvas.height = uvContainer.clientHeight;
+            drawUVGraph();
+        }
+        window.addEventListener('resize', resizeUvCanvas);
+
+        function drawUVGraph() {
+            const width = uvCanvas.width;
+            const height = uvCanvas.height;
+            const ctx = uvCtx;
+
+            ctx.clearRect(0, 0, width, height);
+            
+            const padding = { top: 20, right: 20, bottom: 40, left: 50 };
+            const plotW = width - padding.left - padding.right;
+            const plotH = height - padding.top - padding.bottom;
+
+            // --- AXES ---
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            // Y Axis
+            ctx.moveTo(padding.left, padding.top);
+            ctx.lineTo(padding.left, height - padding.bottom);
+            // X Axis
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            ctx.stroke();
+
+            // Ticks
+            ctx.fillStyle = '#64748b';
+            ctx.font = '10px Inter';
+            ctx.textAlign = 'center';
+            for(let i=0; i<=5; i++) {
+                const x = padding.left + (plotW * i / 5);
+                ctx.fillText((i*0.5 + 0.1).toFixed(1) + 'μm', x, height - padding.bottom + 15);
+            }
+
+            // --- CURVES ---
+            // Physics Constants (Scaled for visualization)
+            // Wavelength x: 0.1 to 3.0 microns mapped to 0 -> plotW
+            // Rayleigh: I = C * T / x^4
+            // Planck: I = (C1 / x^5) * (1 / (exp(C2/xT) - 1))
+            
+            const T = uvState.temperature;
+            const maxVisibleY = 100; // Arbitrary max intensity for scaling
+
+            // Helper to map logic X to screen X
+            const getScreenX = (lambda) => {
+                // Map 0.1 ... 3.0 to 0 ... plotW
+                return padding.left + ((lambda - 0.1) / 2.9) * plotW;
+            };
+            const getScreenY = (intensity) => {
+                // Scale intensity. Let's normalize so peak of 5000K Planck is around 60% height
+                const scaleFactor = 30000000; // Tweaked for visual
+                const yVal = (intensity / scaleFactor) * plotH;
+                return (height - padding.bottom) - yVal;
+            };
+
+            // 1. Rayleigh-Jeans (Classical)
+            if (uvState.showRayleigh) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#ef4444'; // Red 500
+                ctx.lineWidth = 3;
+                let started = false;
+
+                for (let px = 0; px <= plotW; px += 2) {
+                    // Reverse map screen X to lambda
+                    const lambda = 0.1 + (px / plotW) * 2.9; 
+                    
+                    // R-J Formula: proportional to T / lambda^4
+                    // Constant tweaked to align with Planck at long wavelengths
+                    const intensity = (T * 0.5) / Math.pow(lambda, 4);
+
+                    const py = getScreenY(intensity);
+                    
+                    if (py < padding.top) {
+                        // If it shoots off screen (Catastrophe), clamp drawing
+                        if (!started) {
+                            ctx.moveTo(padding.left + px, padding.top);
+                            started = true;
+                        }
+                    } else {
+                        if (!started) {
+                            ctx.moveTo(padding.left + px, py);
+                            started = true;
+                        } else {
+                            ctx.lineTo(padding.left + px, py);
+                        }
+                    }
+                }
+                ctx.stroke();
+                
+                // Label
+                ctx.fillStyle = '#ef4444';
+                ctx.fillText("Classical (Infinite Energy!)", padding.left + 50, padding.top + 20);
+            }
+
+            // 2. Planck (Quantum)
+            if (uvState.showPlanck) {
+                ctx.beginPath();
+                ctx.strokeStyle = '#22d3ee'; // Cyan 400
+                ctx.lineWidth = 3;
+                let started = false;
+
+                for (let px = 0; px <= plotW; px += 2) {
+                    const lambda = 0.1 + (px / plotW) * 2.9;
+                    
+                    // Planck Formula: (1/x^5) * 1/(e^(b/xT) - 1)
+                    // Constants tweaked for visualization
+                    const c1 = 80;
+                    const c2 = 14000; // approx hc/k in micron*K units
+                    
+                    const term1 = c1 / Math.pow(lambda, 5);
+                    const term2 = 1 / (Math.exp(c2 / (lambda * T)) - 1);
+                    
+                    // Extra scaling to match plot units
+                    const intensity = term1 * term2 * 15000000; 
+
+                    const py = getScreenY(intensity);
+
+                    if (!started) {
+                        ctx.moveTo(padding.left + px, py);
+                        started = true;
+                    } else {
+                        ctx.lineTo(padding.left + px, py);
+                    }
+                }
+                ctx.stroke();
+
+                // Glow
+                ctx.save();
+                ctx.shadowColor = '#22d3ee';
+                ctx.shadowBlur = 10;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // UV UI Handlers
+        const toggleRayleigh = document.getElementById('toggle-rayleigh');
+        const togglePlanck = document.getElementById('toggle-planck');
+        const tempSlider = document.getElementById('temp-slider');
+        const tempDisplay = document.getElementById('temp-display');
+
+        toggleRayleigh.addEventListener('change', (e) => {
+            uvState.showRayleigh = e.target.checked;
+            drawUVGraph();
+        });
+
+        togglePlanck.addEventListener('change', (e) => {
+            uvState.showPlanck = e.target.checked;
+            drawUVGraph();
+        });
+
+        tempSlider.addEventListener('input', (e) => {
+            uvState.temperature = parseInt(e.target.value);
+            tempDisplay.textContent = uvState.temperature + "K";
+            drawUVGraph();
+        });
+
+        // Initial Draw
+        setTimeout(() => {
+            resizeRampCanvas();
+            resizeUvCanvas();
+        }, 100);
+
+    </script>
+</body>
+</html>
